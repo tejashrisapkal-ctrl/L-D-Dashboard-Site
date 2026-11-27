@@ -1,0 +1,669 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Onix L&D Dashboard - Data Template Generator</title>
+  <!-- Google Fonts: Inter -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+  <!-- SheetJS (xlsx) from CDN -->
+  <script src="https://cdn.sheetjs.com/xlsx-0.20.0/package/dist/xlsx.full.min.js"></script>
+  <style>
+    :root {
+      --bg-primary: #30496d;
+      --bg-gradient: linear-gradient(145deg, #1d2e46 0%, #30496d 55%, #253b59 100%);
+      --card-bg: rgba(255, 255, 255, 0.08);
+      --card-border: rgba(255, 255, 255, 0.14);
+      --btn-primary: #f46262;
+      --btn-hover: #e04f4f;
+      --btn-shadow: rgba(244, 98, 98, 0.4);
+      --text-white: #ffffff;
+      --text-muted: #b8c7db;
+      --accent-green: #34d399;
+      --accent-green-bg: rgba(52, 211, 153, 0.15);
+      --accent-green-border: rgba(52, 211, 153, 0.35);
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+      background-color: var(--bg-primary);
+      background-image: var(--bg-gradient);
+      color: var(--text-white);
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: flex-start;
+      padding: 40px 20px 60px;
+    }
+
+    .container {
+      width: 100%;
+      max-width: 960px;
+      margin: 0 auto;
+    }
+
+    /* Header Section */
+    .header-box {
+      text-align: center;
+      margin-bottom: 28px;
+    }
+
+    .brand-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 6px 14px;
+      border-radius: 9999px;
+      background: rgba(255, 255, 255, 0.12);
+      border: 1px solid rgba(255, 255, 255, 0.2);
+      font-size: 12px;
+      font-weight: 600;
+      letter-spacing: 0.8px;
+      text-transform: uppercase;
+      color: #e2e8f0;
+      margin-bottom: 14px;
+    }
+
+    .header-title {
+      font-size: 34px;
+      font-weight: 800;
+      letter-spacing: -0.5px;
+      color: var(--text-white);
+      margin-bottom: 6px;
+    }
+
+    .header-subtitle {
+      font-size: 17px;
+      font-weight: 400;
+      color: var(--text-muted);
+    }
+
+    /* Main Action Card */
+    .action-card {
+      background: var(--card-bg);
+      border: 1px solid var(--card-border);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      border-radius: 20px;
+      padding: 32px 36px;
+      box-shadow: 0 20px 45px rgba(0, 0, 0, 0.25);
+      margin-bottom: 32px;
+      text-align: center;
+    }
+
+    .action-button-container {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 16px;
+    }
+
+    .btn-download {
+      background-color: var(--btn-primary);
+      color: var(--text-white);
+      border: none;
+      border-radius: 12px;
+      font-size: 18px;
+      font-weight: 600;
+      font-family: inherit;
+      padding: 16px 40px;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 12px;
+      box-shadow: 0 10px 25px var(--btn-shadow);
+      transition: all 0.25s ease;
+      text-decoration: none;
+    }
+
+    .btn-download:hover {
+      background-color: var(--btn-hover);
+      transform: translateY(-2px);
+      box-shadow: 0 14px 30px rgba(244, 98, 98, 0.55);
+    }
+
+    .btn-download:active {
+      transform: translateY(0);
+      box-shadow: 0 6px 16px rgba(244, 98, 98, 0.4);
+    }
+
+    .btn-download svg {
+      width: 22px;
+      height: 22px;
+      fill: none;
+      stroke: currentColor;
+      stroke-width: 2.2;
+      stroke-linecap: round;
+      stroke-linejoin: round;
+    }
+
+    /* Auto Download Timer & Progress */
+    .timer-container {
+      margin-top: 4px;
+      font-size: 13.5px;
+      color: var(--text-muted);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+    }
+
+    .timer-pill {
+      background: rgba(255, 255, 255, 0.12);
+      padding: 3px 10px;
+      border-radius: 20px;
+      font-weight: 600;
+      color: var(--text-white);
+    }
+
+    /* Notification / Toast */
+    .success-banner {
+      display: none;
+      margin-top: 18px;
+      padding: 14px 20px;
+      background: var(--accent-green-bg);
+      border: 1px solid var(--accent-green-border);
+      border-radius: 12px;
+      color: #ecfdf5;
+      font-size: 14.5px;
+      font-weight: 500;
+      align-items: center;
+      justify-content: center;
+      gap: 10px;
+      animation: fadeIn 0.3s ease-out forwards;
+    }
+
+    .success-banner.visible {
+      display: inline-flex;
+    }
+
+    .success-banner svg {
+      width: 20px;
+      height: 20px;
+      stroke: var(--accent-green);
+      stroke-width: 2.5;
+      fill: none;
+      flex-shrink: 0;
+    }
+
+    /* Sheets Overview Section */
+    .sheets-section-title {
+      font-size: 18px;
+      font-weight: 700;
+      color: var(--text-white);
+      margin-bottom: 14px;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .sheets-section-title span.count-badge {
+      background: rgba(255, 255, 255, 0.16);
+      padding: 2px 9px;
+      border-radius: 12px;
+      font-size: 12px;
+      font-weight: 600;
+    }
+
+    .sheets-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+      gap: 14px;
+    }
+
+    .sheet-card {
+      background: rgba(255, 255, 255, 0.05);
+      border: 1px solid rgba(255, 255, 255, 0.09);
+      border-radius: 14px;
+      padding: 16px 18px;
+      transition: transform 0.2s ease, background 0.2s ease, border-color 0.2s ease;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 10px;
+    }
+
+    .sheet-card:hover {
+      background: rgba(255, 255, 255, 0.09);
+      border-color: rgba(255, 255, 255, 0.22);
+      transform: translateY(-2px);
+    }
+
+    .sheet-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+
+    .sheet-index {
+      font-size: 11px;
+      font-weight: 700;
+      letter-spacing: 0.5px;
+      color: #93c5fd;
+      background: rgba(147, 197, 253, 0.12);
+      padding: 2px 7px;
+      border-radius: 6px;
+    }
+
+    .sheet-rows {
+      font-size: 12px;
+      color: var(--text-muted);
+    }
+
+    .sheet-name {
+      font-size: 15px;
+      font-weight: 600;
+      color: var(--text-white);
+      word-break: break-word;
+    }
+
+    .sheet-columns {
+      font-size: 12px;
+      color: var(--text-muted);
+      line-height: 1.4;
+      background: rgba(0, 0, 0, 0.15);
+      padding: 8px 10px;
+      border-radius: 8px;
+      margin-top: 4px;
+    }
+
+    .sheet-columns strong {
+      color: #e2e8f0;
+      font-weight: 600;
+    }
+
+    /* Footer info */
+    .footer-note {
+      text-align: center;
+      margin-top: 36px;
+      font-size: 12.5px;
+      color: rgba(255, 255, 255, 0.45);
+    }
+
+    @keyframes fadeIn {
+      from {
+        opacity: 0;
+        transform: translateY(6px);
+      }
+      to {
+        opacity: 1;
+        transform: translateY(0);
+      }
+    }
+
+    @media (max-width: 640px) {
+      .header-title {
+        font-size: 26px;
+      }
+      .action-card {
+        padding: 24px 20px;
+      }
+      .btn-download {
+        width: 100%;
+        padding: 15px 24px;
+        font-size: 16px;
+      }
+      .sheets-grid {
+        grid-template-columns: 1fr;
+      }
+    }
+  </style>
+</head>
+<body>
+
+  <div class="container">
+    <!-- Header -->
+    <header class="header-box">
+      <div class="brand-badge">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path>
+          <polyline points="14 2 14 8 20 8"></polyline>
+          <line x1="16" y1="13" x2="8" y2="13"></line>
+          <line x1="16" y1="17" x2="8" y2="17"></line>
+          <polyline points="10 9 9 9 8 9"></polyline>
+        </svg>
+        Microsoft Excel (.xlsx) Template
+      </div>
+      <h1 class="header-title">Onix L&D Dashboard</h1>
+      <p class="header-subtitle">Data Template Generator</p>
+    </header>
+
+    <!-- Action Card -->
+    <section class="action-card">
+      <div class="action-button-container">
+        <button id="downloadBtn" class="btn-download" onclick="generateAndDownload()">
+          <svg viewBox="0 0 24 24">
+            <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
+            <polyline points="7 10 12 15 17 10"></polyline>
+            <line x1="12" y1="15" x2="12" y2="3"></line>
+          </svg>
+          Download Excel Template
+        </button>
+
+        <div id="timerContainer" class="timer-container">
+          <span>Auto-triggering download in</span>
+          <span id="countdownPill" class="timer-pill">2s</span>
+        </div>
+
+        <div id="successBanner" class="success-banner">
+          <svg viewBox="0 0 24 24">
+            <path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"></path>
+            <polyline points="22 4 12 14.01 9 11.01"></polyline>
+          </svg>
+          <span id="successMessage">Excel file <strong>LD_Dashboard_Data.xlsx</strong> generated and downloaded successfully!</span>
+        </div>
+      </div>
+    </section>
+
+    <!-- 10 Sheets Overview -->
+    <div class="sheets-section-title">
+      Configured Workbook Sheets
+      <span class="count-badge">10 Sheets</span>
+    </div>
+
+    <div class="sheets-grid" id="sheetsGrid">
+      <!-- Generated dynamically by script -->
+    </div>
+
+    <div class="footer-note">
+      Powered by SheetJS CDN (xlsx-0.20.0) • Compatible with Microsoft Excel, Google Sheets & LibreOffice Calc
+    </div>
+  </div>
+
+  <script>
+    // Sheet definitions matching the specifications exactly
+    const SHEETS_CONFIG = [
+      {
+        name: "Org_View_KPIs",
+        columns: ["Metric", "Value"],
+        rows: [
+          ["Total Headcount", 1543],
+          ["Unique Associates Trained (%)", "77%"],
+          ["Industry-Certified Unique Associates (%)", "29%"],
+          ["#Industry Certifications (GCP + Other)", 712],
+          ["#Onix Certifications", 685],
+          ["Total Udemy Courses Completed", 695],
+          ["#Google AI-ML Skill Badges", 5759],
+          ["#Google Skill Badges", 666],
+          ["#In-Person Training Attendees", 282]
+        ]
+      },
+      {
+        name: "Cluster_Data",
+        columns: [
+          "Cluster Name",
+          "#Industry Certifications",
+          "#Onix Certifications",
+          "#Learning Hours",
+          "#Google AI-ML Skill Badges",
+          "#Google Skill Badges",
+          "#In-Person Training Attendees"
+        ],
+        rows: [
+          ["Cluster - Sagar", 108, 183, 2803.57, 1192, 132, 46],
+          ["Cluster - Mayur", 60, 88, 2563.84, 596, 76, 58],
+          ["Cluster - Gaurav", 101, 134, 2431.86, 845, 95, 42],
+          ["Cluster - Varun", 85, 97, 2210.00, 712, 88, 35],
+          ["Cluster - Sachin", 68, 76, 1980.50, 534, 65, 28],
+          ["Cluster - Kalpa", 57, 63, 1750.20, 421, 54, 22],
+          ["Cluster - Shreepad", 47, 52, 1620.80, 380, 48, 19],
+          ["Cluster - Sandeep", 33, 41, 1430.60, 298, 38, 16],
+          ["Cluster - Devayani", 33, 38, 1380.40, 276, 35, 14],
+          ["Portfolio - Rajesh", 27, 30, 1180.20, 224, 28, 12],
+          ["Portfolio - Jeff", 25, 28, 1050.80, 198, 24, 10],
+          ["Portfolio - LP", 24, 27, 980.60, 187, 22, 9],
+          ["Portfolio - Courtney", 23, 25, 920.40, 176, 20, 8],
+          ["Portfolio - Rick", 23, 24, 890.20, 165, 18, 7]
+        ]
+      },
+      {
+        name: "Industrial_Certs",
+        columns: ["Section", "Label", "Value1", "Value2"],
+        rows: [
+          ["Type", "Google Certification", 404, 677],
+          ["Type", "Other Professional Certificates", 68, 104],
+          ["Cluster", "Cluster - Sagar", 108, ""],
+          ["Cluster", "Cluster - Gaurav", 101, ""],
+          ["Cluster", "Cluster - Varun", 85, ""],
+          ["Cluster", "Cluster - Sachin", 68, ""],
+          ["Cluster", "Cluster - Mayur", 60, ""],
+          ["Cluster", "Cluster - Kalpa", 57, ""],
+          ["Cluster", "Cluster - Shreepad", 47, ""],
+          ["Cluster", "Cluster - Sandeep", 33, ""],
+          ["Cluster", "Cluster - Devayani", 33, ""],
+          ["CostCentre", "CC-1001", 120, 85],
+          ["CostCentre", "CC-1002", 98, 72],
+          ["CostCentre", "CC-1003", 87, 65],
+          ["Role", "Software Engineer", 220, ""],
+          ["Role", "Cloud Architect", 145, ""],
+          ["Role", "Data Engineer", 98, ""],
+          ["Role", "DevOps Engineer", 87, ""],
+          ["Trend_2025", "Apr", 28, ""],
+          ["Trend_2025", "May", 34, ""],
+          ["Trend_2025", "Jun", 42, ""],
+          ["Trend_2025", "Jul", 38, ""],
+          ["Trend_2025", "Aug", 45, ""],
+          ["Trend_2025", "Sep", 52, ""],
+          ["Trend_2026", "Apr", 35, ""],
+          ["Trend_2026", "May", 42, ""],
+          ["Trend_2026", "Jun", 55, ""],
+          ["Trend_2026", "Jul", 48, ""],
+          ["Trend_2026", "Aug", 62, ""],
+          ["Trend_2026", "Sep", 68, ""]
+        ]
+      },
+      {
+        name: "Onix_Certs",
+        columns: ["Section", "Label", "Value1", "Value2"],
+        rows: [
+          ["KPI", "Unique Certification Count", 248, ""],
+          ["KPI", "Total Certifications", 685, ""],
+          ["Cluster", "Cluster - Sagar", 183, ""],
+          ["Cluster", "Cluster - Gaurav", 134, ""],
+          ["Cluster", "Cluster - Varun", 97, ""],
+          ["Cluster", "Cluster - Mayur", 88, ""],
+          ["CostCentre", "CC-1001", 135, 92],
+          ["CostCentre", "CC-1002", 112, 78],
+          ["Trend_2025", "Apr", 32, ""],
+          ["Trend_2025", "May", 38, ""],
+          ["Trend_2026", "Apr", 40, ""],
+          ["Trend_2026", "May", 48, ""]
+        ]
+      },
+      {
+        name: "AIML_Badges",
+        columns: ["Section", "Label", "Value1"],
+        rows: [
+          ["KPI", "Unique Associates", 523],
+          ["KPI", "Total AI-ML Badges", 5759],
+          ["Cluster", "Sagar", 1192],
+          ["Cluster", "Gaurav", 845],
+          ["Cluster", "Varun", 712],
+          ["CostCentre", "CC-1001", 980],
+          ["CostCentre", "CC-1002", 845],
+          ["TopBadge", "Generative AI Fundamentals", 412],
+          ["TopBadge", "Introduction to Generative AI", 387],
+          ["Role", "Software Engineer", 185],
+          ["Role", "Cloud Architect", 132]
+        ]
+      },
+      {
+        name: "Skill_Badges",
+        columns: ["Section", "Label", "Value1"],
+        rows: [
+          ["KPI", "Unique Associates", 312],
+          ["KPI", "Total Skill Badges", 666],
+          ["Cluster", "Sagar", 132],
+          ["Cluster", "Gaurav", 95],
+          ["CostCentre", "CC-1001", 120],
+          ["CostCentre", "CC-1002", 98],
+          ["TopBadge", "Google Cloud Essentials", 68],
+          ["TopBadge", "Develop Your Google Cloud Network", 62],
+          ["Role", "Software Engineer", 112],
+          ["Role", "Cloud Architect", 85]
+        ]
+      },
+      {
+        name: "Udemy",
+        columns: ["Section", "Label", "Value1", "Value2"],
+        rows: [
+          ["KPI", "Total Udemy Licenses", 850, ""],
+          ["KPI", "Active Learners", 618, ""],
+          ["KPI", "Courses Completed", 695, ""],
+          ["KPI", "Avg Learning Hours", 12.4, ""],
+          ["Course", "The Complete Python Bootcamp", 78, 2340],
+          ["Course", "AWS Certified Solutions Architect", 65, 1950],
+          ["Category", "Cloud & DevOps", 185, 5550],
+          ["Category", "Programming", 165, 4950],
+          ["Monthly", "Apr", 42, ""],
+          ["Monthly", "May", 55, ""],
+          ["Monthly", "Jun", 68, ""]
+        ]
+      },
+      {
+        name: "InPerson",
+        columns: ["Section", "Label", "Value1", "Value2", "Value3"],
+        rows: [
+          ["KPI", "Total Training Sessions", 38, "", ""],
+          ["KPI", "Total Attendees", 282, "", ""],
+          ["Session", "April", 4, 28, "Cloud Fundamentals"],
+          ["Session", "May", 5, 34, "GCP Architecture"],
+          ["Training", "GCP Professional Training", 65, 4.5, ""],
+          ["Training", "AI/ML Foundations Workshop", 52, 4.4, ""]
+        ]
+      },
+      {
+        name: "AI_Adoption",
+        columns: ["Section", "Label", "Value1", "Value2"],
+        rows: [
+          ["KPI", "AI Tools Adoption Rate", "68%", ""],
+          ["KPI", "Active AI Tool Users", 1049, ""],
+          ["Tool", "Gemini (Google AI)", 682, 44],
+          ["Tool", "GitHub Copilot", 498, 32],
+          ["Cluster", "Sagar", 78, 245],
+          ["Cluster", "Gaurav", 72, 198],
+          ["Monthly", "Apr", 420, ""],
+          ["Monthly", "May", 485, ""]
+        ]
+      },
+      {
+        name: "CPS_Tracker",
+        columns: ["Section", "Label", "Value1", "Value2", "Value3"],
+        rows: [
+          ["KPI", "Total CPS Exams Scheduled", 156, "", ""],
+          ["KPI", "Passed", 112, "", ""],
+          ["Exam", "Professional Cloud Architect", 42, 32, "76%"],
+          ["Exam", "Professional Data Engineer", 38, 28, "74%"],
+          ["Monthly", "Apr", 65, "", ""],
+          ["Monthly", "May", 68, "", ""]
+        ]
+      }
+    ];
+
+    // Render sheets overview grid
+    function renderSheetsGrid() {
+      const grid = document.getElementById('sheetsGrid');
+      grid.innerHTML = SHEETS_CONFIG.map((sheet, idx) => {
+        return `
+          <div class="sheet-card">
+            <div>
+              <div class="sheet-top">
+                <span class="sheet-index">Sheet ${idx + 1}</span>
+                <span class="sheet-rows">${sheet.rows.length} rows</span>
+              </div>
+              <div class="sheet-name" style="margin-top: 8px;">${sheet.name}</div>
+            </div>
+            <div class="sheet-columns">
+              <strong>Columns:</strong> ${sheet.columns.join(', ')}
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    // Core Excel Generation Function using SheetJS
+    function generateAndDownload() {
+      if (typeof XLSX === 'undefined') {
+        alert('SheetJS library is still loading. Please check your internet connection or try again in a few moments.');
+        return;
+      }
+
+      // Create a new workbook
+      const workbook = XLSX.utils.book_new();
+
+      // Populate sheets
+      SHEETS_CONFIG.forEach(sheetDef => {
+        // Prepare array of arrays: row 0 is header columns, following rows are data
+        const sheetData = [sheetDef.columns, ...sheetDef.rows];
+        const worksheet = XLSX.utils.aoa_to_sheet(sheetData);
+
+        // Compute optimal column widths
+        const colWidths = sheetDef.columns.map((colName, colIdx) => {
+          let maxLen = colName.length;
+          sheetDef.rows.forEach(r => {
+            const val = r[colIdx];
+            if (val !== undefined && val !== null) {
+              const strVal = String(val);
+              if (strVal.length > maxLen) {
+                maxLen = strVal.length;
+              }
+            }
+          });
+          return { wch: Math.max(maxLen + 3, 12) };
+        });
+        worksheet['!cols'] = colWidths;
+
+        // Append to workbook
+        XLSX.utils.book_append_sheet(workbook, worksheet, sheetDef.name);
+      });
+
+      // Export workbook to LD_Dashboard_Data.xlsx
+      const fileName = 'LD_Dashboard_Data.xlsx';
+      XLSX.writeFile(workbook, fileName);
+
+      // Show success banner
+      const banner = document.getElementById('successBanner');
+      const timerBox = document.getElementById('timerContainer');
+      if (timerBox) timerBox.style.display = 'none';
+
+      const now = new Date();
+      const timeStr = now.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', second: '2-digit' });
+      document.getElementById('successMessage').innerHTML = 
+        `Excel file <strong>${fileName}</strong> downloaded successfully! <span style="opacity: 0.8; font-size: 12px; margin-left: 6px;">(${timeStr})</span>`;
+      banner.classList.add('visible');
+    }
+
+    // Initialize Page and 2-second countdown
+    window.addEventListener('DOMContentLoaded', () => {
+      renderSheetsGrid();
+
+      let secondsLeft = 2;
+      const countdownEl = document.getElementById('countdownPill');
+
+      const countdownInterval = setInterval(() => {
+        secondsLeft--;
+        if (secondsLeft > 0) {
+          if (countdownEl) countdownEl.textContent = secondsLeft + 's';
+        } else {
+          clearInterval(countdownInterval);
+          if (countdownEl) countdownEl.textContent = '0s';
+          // Trigger download
+          generateAndDownload();
+        }
+      }, 1000);
+    });
+  </script>
+</body>
+</html>

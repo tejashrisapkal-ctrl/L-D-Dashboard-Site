@@ -1,0 +1,432 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width,initial-scale=1.0"/>
+  <title>Onix L&D Dashboard 2025-26</title>
+  <meta name="description" content="Onix Learning & Development Dashboard – Comprehensive org-wide L&D performance tracking including certifications, skill badges, Udemy learning, in-person training and AI adoption."/>
+  <link rel="stylesheet" href="styles.css"/>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.3/dist/chart.umd.min.js"></script>
+  <script src="data.js"></script>
+</head>
+<body>
+<div id="app">
+
+  <!-- ══════════ ADMIN LOGIN MODAL ══════════ -->
+  <div class="modal-overlay" id="admin-modal">
+    <div class="modal-box">
+      <h2>🔐 Admin Access</h2>
+      <p>Enter admin password to manage dashboard data and settings.</p>
+      <div class="modal-error" id="admin-error">❌ Incorrect password. Please try again.</div>
+      <input type="password" class="modal-input" id="admin-password" placeholder="Enter admin password" autocomplete="off"/>
+      <button class="modal-btn" id="admin-submit">Sign In as Admin</button>
+      <span class="modal-link" id="admin-cancel">← Back to Dashboard</span>
+    </div>
+  </div>
+
+  <!-- ══════════ GOOGLE SHEET CONFIG MODAL ══════════ -->
+  <div class="modal-overlay" id="config-modal">
+    <div class="modal-box">
+      <h2>⚙️ Data Source Configuration</h2>
+      <p>Paste your Google Sheet ID to connect live data. The sheet must be published to web.</p>
+      <input type="text" class="modal-input" id="sheet-id-input" placeholder="e.g. 1A2B3C4D5E6F..."/>
+      <button class="modal-btn" id="config-save">Save & Reload Data</button>
+      <span class="modal-link" id="config-cancel">Cancel</span>
+    </div>
+  </div>
+
+  <!-- ══════════ SIDEBAR ══════════ -->
+  <aside class="sidebar" id="sidebar">
+    <div class="sidebar-logo">
+      <div class="logo-icon">📊</div>
+      <div class="logo-text">Onix L&D<br>Dashboard</div>
+    </div>
+
+    <nav class="sidebar-nav">
+      <div class="nav-label">Main</div>
+      <div class="nav-item active" data-page="page-org">
+        <span class="nav-icon">🏠</span> L&D Dashboard
+      </div>
+      <div class="nav-label">Certifications</div>
+      <div class="nav-item" data-page="page-ind-cert">
+        <span class="nav-icon">🏅</span> Industrial Certifications
+      </div>
+      <div class="nav-item" data-page="page-onix-cert">
+        <span class="nav-icon">✅</span> Onix Certifications
+      </div>
+      <div class="nav-label">Google Programs</div>
+      <div class="nav-item" data-page="page-aiml">
+        <span class="nav-icon">🤖</span> Google AI-ML Skill Badges
+      </div>
+      <div class="nav-item" data-page="page-skill">
+        <span class="nav-icon">🏷️</span> Google Skill Badges
+      </div>
+      <div class="nav-item" data-page="page-cps">
+        <span class="nav-icon">📋</span> Google CPS Tracker
+      </div>
+      <div class="nav-label">Learning</div>
+      <div class="nav-item" data-page="page-udemy">
+        <span class="nav-icon">📚</span> Udemy Learning
+      </div>
+      <div class="nav-item" data-page="page-inperson">
+        <span class="nav-icon">🏫</span> In Person Training
+      </div>
+      <div class="nav-label">Insights</div>
+      <div class="nav-item" data-page="page-ai-adoption">
+        <span class="nav-icon">🚀</span> Onix AI-Adoption
+      </div>
+      <div class="nav-item" data-page="page-top5">
+        <span class="nav-icon">🏆</span> Top 5 Clusters
+      </div>
+    </nav>
+
+    <div class="sidebar-footer">
+      <div>Data up to: <span id="data-date">30 July 2026</span></div>
+      <div style="margin-top:4px;color:var(--accent-green);" id="data-source-label">● Local Data</div>
+    </div>
+  </aside>
+
+  <!-- ══════════ MAIN ══════════ -->
+  <main class="main">
+    <header class="header">
+      <div class="header-title" id="header-title">L&D Dashboard – Org View</div>
+
+      <!-- Data status indicator -->
+      <div class="data-status" id="data-status">
+        <span class="status-dot"></span>
+        <span id="data-status-text">Local data</span>
+      </div>
+
+      <!-- Refresh data (everyone) -->
+      <button class="header-btn" id="btn-refresh" onclick="refreshData()" title="Reload data from Google Sheets">🔄 Refresh</button>
+
+      <!-- Reset filters (everyone) -->
+      <button class="header-btn" id="btn-reset" onclick="resetFilters()">↺ Reset</button>
+
+      <!-- Export (everyone) -->
+      <button class="header-btn" onclick="window.print()">🖨 Export</button>
+
+      <!-- Admin-only: Edit Data (opens Google Sheet) -->
+      <button class="header-btn admin-only btn-coral" id="btn-edit-data" onclick="openGoogleSheet()" title="Edit data in Google Sheets">✏️ Edit Data</button>
+
+      <!-- Admin-only: Config (set sheet ID) -->
+      <button class="header-btn admin-only" id="btn-config" onclick="showConfigModal()" title="Configure data source">⚙️</button>
+
+      <!-- Admin toggle -->
+      <button class="header-btn btn-admin" id="btn-admin" onclick="toggleAdminLogin()">
+        🔑 <span id="admin-label">Admin</span>
+      </button>
+    </header>
+
+    <!-- ══ PAGE 1: Org View ══ -->
+    <div class="page active" id="page-org">
+      <div class="page-title">L&D Dashboard – Org View</div>
+      <div class="filters-bar">
+        <select class="filter-select" id="f-org-cluster" onchange="applyOrgFilters()"><option value="">All Clusters ▾</option></select>
+        <select class="filter-select" id="f-org-year"    onchange="applyOrgFilters()"><option value="">Year ▾</option></select>
+        <select class="filter-select" id="f-org-month"   onchange="applyOrgFilters()"><option value="">Month ▾</option></select>
+        <select class="filter-select" id="f-org-region"  onchange="applyOrgFilters()"><option value="">Region ▾</option></select>
+        <button class="header-btn" onclick="resetOrgFilters()" style="padding:7px 14px;cursor:pointer;">↺ Reset</button>
+      </div>
+      <div class="kpi-grid" id="kpi-org"></div>
+      <div class="chart-card">
+        <div class="chart-title"><span class="title-dot"></span>L1 Manager-wise Report (Cluster Summary)</div>
+        <div class="table-wrap">
+          <table class="data-table" id="table-org">
+            <thead>
+              <tr>
+                <th>#</th><th>Cluster Name</th><th>#Industry Certifications</th>
+                <th>#Onix Certifications</th><th>#Learning Hours</th>
+                <th>#Google AI-ML Skill Badges</th><th>#Google Skill Badges</th>
+                <th>#In-Person Training Attendees</th>
+              </tr>
+            </thead>
+            <tbody></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+
+    <!-- ══ PAGE 2: Industrial Certifications ══ -->
+    <div class="page" id="page-ind-cert">
+      <div class="page-title">Industrial Certifications</div>
+      <div class="filters-bar">
+        <select class="filter-select" id="f-ind-cluster"><option value="">Cluster ▾</option></select>
+        <select class="filter-select" id="f-ind-year"><option value="">Year ▾</option></select>
+        <select class="filter-select" id="f-ind-month"><option value="">Month ▾</option></select>
+        <select class="filter-select" id="f-ind-region"><option value="">Region ▾</option></select>
+      </div>
+      <div class="kpi-grid" id="kpi-ind-cert"></div>
+      <div class="charts-grid cols-2">
+        <div class="chart-card">
+          <div class="chart-title"><span class="title-dot"></span>Industrial Certifications (Unique vs Total)</div>
+          <div class="chart-wrap"><canvas id="chart-ind-bar"></canvas></div>
+        </div>
+        <div class="chart-card">
+          <div class="chart-title"><span class="title-dot"></span>Clusters' Contribution (#Certifications)</div>
+          <div class="chart-wrap"><canvas id="chart-ind-pie"></canvas></div>
+        </div>
+      </div>
+      <div class="charts-grid cols-2">
+        <div class="chart-card">
+          <div class="chart-title"><span class="title-dot"></span>Cost Centre Wise Certifications Count</div>
+          <div class="table-wrap">
+            <table class="data-table" id="table-ind-cc">
+              <thead><tr><th>Cost Centre</th><th>Certifications</th><th>Associates</th></tr></thead>
+              <tbody></tbody>
+            </table>
+          </div>
+        </div>
+        <div class="chart-card">
+          <div class="chart-title"><span class="title-dot"></span>Role Wise #Associates</div>
+          <div class="chart-wrap"><canvas id="chart-ind-role"></canvas></div>
+        </div>
+      </div>
+      <div class="chart-card">
+        <div class="chart-title"><span class="title-dot"></span>Industrial Certifications Trend (2025 vs 2026)</div>
+        <div class="chart-wrap tall"><canvas id="chart-ind-trend"></canvas></div>
+      </div>
+    </div>
+
+    <!-- ══ PAGE 3: Onix Certifications ══ -->
+    <div class="page" id="page-onix-cert">
+      <div class="page-title">Onix Certifications</div>
+      <div class="filters-bar">
+        <select class="filter-select"><option value="">Cluster ▾</option></select>
+        <select class="filter-select"><option value="">Year ▾</option></select>
+        <select class="filter-select"><option value="">Month ▾</option></select>
+        <select class="filter-select"><option value="">Region ▾</option></select>
+      </div>
+      <div class="kpi-grid" id="kpi-onix"></div>
+      <div class="charts-grid cols-2">
+        <div class="chart-card">
+          <div class="chart-title"><span class="title-dot"></span>Clusters' Contribution (#Certifications)</div>
+          <div class="chart-wrap"><canvas id="chart-onix-pie"></canvas></div>
+        </div>
+        <div class="chart-card">
+          <div class="chart-title"><span class="title-dot"></span>Cost Centre Wise Certifications Count</div>
+          <div class="table-wrap">
+            <table class="data-table" id="table-onix-cc">
+              <thead><tr><th>Cost Centre</th><th>Certifications</th><th>Associates</th></tr></thead>
+              <tbody></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+      <div class="chart-card">
+        <div class="chart-title"><span class="title-dot"></span>Certifications Trend (2025 vs 2026)</div>
+        <div class="chart-wrap tall"><canvas id="chart-onix-trend"></canvas></div>
+      </div>
+    </div>
+
+    <!-- ══ PAGE 4: Google AI-ML Skill Badges ══ -->
+    <div class="page" id="page-aiml">
+      <div class="page-title">Google AI-ML Skill Badges</div>
+      <div class="filters-bar">
+        <select class="filter-select"><option value="">Cluster ▾</option></select>
+        <select class="filter-select"><option value="">Year ▾</option></select>
+        <select class="filter-select"><option value="">Month ▾</option></select>
+        <select class="filter-select"><option value="">Region ▾</option></select>
+      </div>
+      <div class="kpi-grid" id="kpi-aiml"></div>
+      <div class="charts-grid cols-2">
+        <div class="chart-card">
+          <div class="chart-title"><span class="title-dot"></span>Cluster Wise AI-ML Badge Count</div>
+          <div class="chart-wrap tall"><canvas id="chart-aiml-cluster"></canvas></div>
+        </div>
+        <div class="chart-card">
+          <div class="chart-title"><span class="title-dot"></span>Role-Wise #Associates</div>
+          <div class="chart-wrap tall"><canvas id="chart-aiml-role"></canvas></div>
+        </div>
+      </div>
+      <div class="charts-grid cols-2">
+        <div class="chart-card">
+          <div class="chart-title"><span class="title-dot"></span>Cost Centre-wise Badge Count</div>
+          <div class="table-wrap">
+            <table class="data-table" id="table-aiml-cc">
+              <thead><tr><th>Cost Centre</th><th>Badges</th><th>Progress</th></tr></thead>
+              <tbody></tbody>
+            </table>
+          </div>
+        </div>
+        <div class="chart-card">
+          <div class="chart-title"><span class="title-dot"></span>Top Badges Completed by Associates</div>
+          <div class="chart-wrap tall"><canvas id="chart-aiml-top"></canvas></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ══ PAGE 5: Google Skill Badges ══ -->
+    <div class="page" id="page-skill">
+      <div class="page-title">Google Skill Badges</div>
+      <div class="filters-bar">
+        <select class="filter-select"><option value="">Cluster ▾</option></select>
+        <select class="filter-select"><option value="">Year ▾</option></select>
+        <select class="filter-select"><option value="">Month ▾</option></select>
+        <select class="filter-select"><option value="">Region ▾</option></select>
+      </div>
+      <div class="kpi-grid" id="kpi-skill"></div>
+      <div class="charts-grid cols-2">
+        <div class="chart-card">
+          <div class="chart-title"><span class="title-dot"></span>Cluster Wise Skill Badge Count</div>
+          <div class="chart-wrap tall"><canvas id="chart-skill-cluster"></canvas></div>
+        </div>
+        <div class="chart-card">
+          <div class="chart-title"><span class="title-dot"></span>Role-Wise #Associates</div>
+          <div class="chart-wrap tall"><canvas id="chart-skill-role"></canvas></div>
+        </div>
+      </div>
+      <div class="charts-grid cols-2">
+        <div class="chart-card">
+          <div class="chart-title"><span class="title-dot"></span>Cost Centre-wise Skill Badge Count</div>
+          <div class="table-wrap">
+            <table class="data-table" id="table-skill-cc">
+              <thead><tr><th>Cost Centre</th><th>Badges</th><th>Progress</th></tr></thead>
+              <tbody></tbody>
+            </table>
+          </div>
+        </div>
+        <div class="chart-card">
+          <div class="chart-title"><span class="title-dot"></span>Top Badges Completed by Associates</div>
+          <div class="chart-wrap tall"><canvas id="chart-skill-top"></canvas></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ══ PAGE 6: Udemy Learning ══ -->
+    <div class="page" id="page-udemy">
+      <div class="page-title">Udemy Learning Performance Dashboard</div>
+      <div class="kpi-grid" id="kpi-udemy"></div>
+      <div class="charts-grid cols-2">
+        <div class="chart-card">
+          <div class="chart-title"><span class="title-dot"></span>Monthly Course Completions</div>
+          <div class="chart-wrap"><canvas id="chart-udemy-monthly"></canvas></div>
+        </div>
+        <div class="chart-card">
+          <div class="chart-title"><span class="title-dot"></span>Category-wise Learning</div>
+          <div id="udemy-categories" style="margin-top:8px;"></div>
+        </div>
+      </div>
+      <div class="chart-card">
+        <div class="chart-title"><span class="title-dot"></span>Top Courses Completed</div>
+        <div class="table-wrap">
+          <table class="data-table" id="table-udemy-top">
+            <thead><tr><th>#</th><th>Course</th><th>Completions</th><th>Total Hours</th><th>Progress</th></tr></thead>
+            <tbody></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+    <!-- ══ PAGE 7: In-Person Training ══ -->
+    <div class="page" id="page-inperson">
+      <div class="page-title">In-Person Training – Year 2025-26</div>
+      <div class="kpi-grid" id="kpi-inperson"></div>
+      <div class="charts-grid cols-2">
+        <div class="chart-card">
+          <div class="chart-title"><span class="title-dot"></span>Monthly Training Attendees</div>
+          <div class="chart-wrap"><canvas id="chart-ip-monthly"></canvas></div>
+        </div>
+        <div class="chart-card">
+          <div class="chart-title"><span class="title-dot"></span>Top Training Programs</div>
+          <div class="table-wrap">
+            <table class="data-table" id="table-ip-top">
+              <thead><tr><th>Training Program</th><th>Attendees</th><th>Satisfaction</th></tr></thead>
+              <tbody></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+      <div class="chart-card">
+        <div class="chart-title"><span class="title-dot"></span>Month-wise Session & Attendee Details</div>
+        <div class="table-wrap">
+          <table class="data-table" id="table-ip-sessions">
+            <thead><tr><th>Month</th><th>Sessions</th><th>Attendees</th><th>Key Topic</th></tr></thead>
+            <tbody></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+    <!-- ══ PAGE 8: AI Adoption ══ -->
+    <div class="page" id="page-ai-adoption">
+      <div class="page-title">AI Adoption Dashboard – Org View</div>
+      <div class="kpi-grid" id="kpi-ai-adoption"></div>
+      <div class="charts-grid cols-2">
+        <div class="chart-card">
+          <div class="chart-title"><span class="title-dot"></span>AI Tools Adoption by Associates</div>
+          <div id="ai-tools-bars" style="margin-top:8px;"></div>
+        </div>
+        <div class="chart-card">
+          <div class="chart-title"><span class="title-dot"></span>Monthly Active AI Users Trend</div>
+          <div class="chart-wrap"><canvas id="chart-ai-trend"></canvas></div>
+        </div>
+      </div>
+      <div class="chart-card">
+        <div class="chart-title"><span class="title-dot"></span>Cluster-wise AI Adoption Rate</div>
+        <div class="chart-wrap"><canvas id="chart-ai-cluster"></canvas></div>
+      </div>
+    </div>
+
+    <!-- ══ PAGE 9: Google CPS Tracker ══ -->
+    <div class="page" id="page-cps">
+      <div class="page-title">Google CPS Tracker</div>
+      <div class="kpi-grid" id="kpi-cps"></div>
+      <div class="charts-grid cols-2">
+        <div class="chart-card">
+          <div class="chart-title"><span class="title-dot"></span>Exam-wise Scheduled vs Passed</div>
+          <div class="chart-wrap tall"><canvas id="chart-cps-exam"></canvas></div>
+        </div>
+        <div class="chart-card">
+          <div class="chart-title"><span class="title-dot"></span>Monthly Pass Rate Trend (%)</div>
+          <div class="chart-wrap tall"><canvas id="chart-cps-trend"></canvas></div>
+        </div>
+      </div>
+      <div class="chart-card">
+        <div class="chart-title"><span class="title-dot"></span>Certification Exam Details</div>
+        <div class="table-wrap">
+          <table class="data-table" id="table-cps">
+            <thead><tr><th>Exam Type</th><th>Scheduled</th><th>Passed</th><th>Pass Rate</th></tr></thead>
+            <tbody></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+    <!-- ══ PAGE 10: Top 5 Clusters ══ -->
+    <div class="page" id="page-top5">
+      <div class="page-title">🏆 Top 5 Clusters – L&D Overall Performance Summary</div>
+      <div class="notice-banner">
+        🏆 &nbsp;Rankings are based on overall L&D performance including certifications, skill badges, learning hours and in-person training.
+      </div>
+      <div class="top5-grid" id="top5-cards"></div>
+      <div class="chart-card">
+        <div class="chart-title"><span class="title-dot"></span>Performance Comparison – Top 5 Clusters</div>
+        <div class="chart-wrap tall"><canvas id="chart-top5-radar"></canvas></div>
+      </div>
+      <div class="chart-card" style="margin-top:20px;">
+        <div class="chart-title"><span class="title-dot"></span>Detailed Cluster Scorecard</div>
+        <div class="table-wrap">
+          <table class="data-table" id="table-top5">
+            <thead>
+              <tr>
+                <th>Rank</th><th>Cluster</th><th>Industry Certs</th>
+                <th>Onix Certs</th><th>AI-ML Badges</th>
+                <th>Skill Badges</th><th>Learning Hours</th>
+                <th>In-Person</th><th>Score</th>
+              </tr>
+            </thead>
+            <tbody></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+  </main>
+</div>
+
+<script src="data-loader.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
